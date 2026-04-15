@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Skipper — 채팅</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: ['selector', '[data-theme="dark"]'],
+      theme: {
+        extend: {
+          colors: {
+            skipper: { blue: '#0071E3', navy: '#06132D', gold: '#D4A853', 'gold-bright': '#F5C563', cyan: '#64D2FF' },
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-theme: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color var(--transition-theme), color var(--transition-theme);
+      overflow: hidden;
+      height: 100dvh;
+    }
+
+    /* Theme colors */
+    [data-theme="dark"] body { background: #000; color: #F5F5F7; }
+    [data-theme="light"] body { background: #F2F2F7; color: #1D1D1F; }
+
+    /* Phone container */
+    .phone-frame {
+      max-width: 430px;
+      margin: 0 auto;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Header */
+    [data-theme="dark"] .app-header {
+      background: rgba(0, 0, 0, 0.85);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    [data-theme="light"] .app-header {
+      background: rgba(255, 255, 255, 0.85);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+    .app-header { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+
+    /* Chat area */
+    [data-theme="dark"] .chat-area { background: #000; }
+    [data-theme="light"] .chat-area { background: #F2F2F7; }
+
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chat-area::-webkit-scrollbar { width: 0; }
+
+    /* Message bubbles */
+    .msg-bot {
+      max-width: 85%;
+      padding: 12px 16px;
+      border-radius: 20px 20px 20px 6px;
+      font-size: 15px;
+      line-height: 1.6;
+      animation: fadeUp 0.3s var(--ease-out-expo);
+    }
+    [data-theme="dark"] .msg-bot { background: #1C1C1E; color: #F5F5F7; }
+    [data-theme="light"] .msg-bot { background: #FFF; color: #1D1D1F; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+
+    .msg-user {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 20px 20px 6px 20px;
+      background: #0071E3;
+      color: #FFF;
+      font-size: 15px;
+      line-height: 1.6;
+      animation: fadeUp 0.3s var(--ease-out-expo);
+    }
+
+    /* Input area */
+    [data-theme="dark"] .input-area {
+      background: rgba(0, 0, 0, 0.85);
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    [data-theme="light"] .input-area {
+      background: rgba(255, 255, 255, 0.85);
+      border-top: 1px solid rgba(0,0,0,0.08);
+    }
+    .input-area { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+
+    [data-theme="dark"] .chat-input {
+      background: #1C1C1E;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #F5F5F7;
+    }
+    [data-theme="light"] .chat-input {
+      background: #FFF;
+      border: 1px solid rgba(0,0,0,0.1);
+      color: #1D1D1F;
+    }
+    .chat-input {
+      border-radius: 24px;
+      padding: 12px 48px 12px 16px;
+      font-size: 15px;
+      font-family: inherit;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .chat-input:focus {
+      border-color: #0071E3;
+      box-shadow: 0 0 0 3px rgba(0,113,227,0.15);
+    }
+    .chat-input::placeholder { color: #86868B; }
+
+    /* Bottom nav */
+    [data-theme="dark"] .bottom-nav {
+      background: rgba(0, 0, 0, 0.9);
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    [data-theme="light"] .bottom-nav {
+      background: rgba(255, 255, 255, 0.9);
+      border-top: 1px solid rgba(0,0,0,0.08);
+    }
+    .bottom-nav { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+
+    .nav-item {
+      transition: color 0.2s;
+    }
+    .nav-item.active { color: #0071E3; }
+    [data-theme="dark"] .nav-item:not(.active) { color: #86868B; }
+    [data-theme="light"] .nav-item:not(.active) { color: #6E6E73; }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Typing indicator */
+    .typing-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #86868B;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Bot avatar */
+    .bot-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #0071E3, #64D2FF);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+    }
+
+    /* Tag chip */
+    .tag-chip {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    [data-theme="dark"] .tag-chip { background: rgba(0,113,227,0.15); color: #64D2FF; }
+    [data-theme="light"] .tag-chip { background: rgba(0,113,227,0.08); color: #0071E3; }
+
+    /* Stat card in messages */
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 13px;
+    }
+    [data-theme="dark"] .stat-row + .stat-row { border-top: 1px solid rgba(255,255,255,0.06); }
+    [data-theme="light"] .stat-row + .stat-row { border-top: 1px solid rgba(0,0,0,0.06); }
+
+    /* Portfolio shortcut button */
+    .portfolio-btn {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s, transform 0.15s;
+      flex-shrink: 0;
+    }
+    [data-theme="dark"] .portfolio-btn { background: #1C1C1E; color: #D4A853; }
+    [data-theme="light"] .portfolio-btn { background: #F0F0F5; color: #C09530; }
+    .portfolio-btn:hover { transform: scale(1.08); }
+    .portfolio-btn:active { transform: scale(0.95); }
+
+    /* Send button */
+    .send-btn {
+      position: absolute;
+      right: 6px; top: 50%; transform: translateY(-50%);
+      width: 32px; height: 32px; border-radius: 50%;
+      background: #0071E3;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.2s, transform 0.15s;
+      opacity: 0.4;
+    }
+    .send-btn.has-text { opacity: 1; }
+    .send-btn:active { transform: translateY(-50%) scale(0.9); }
+
+    /* Theme toggle */
+    .theme-toggle {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s;
+    }
+    [data-theme="dark"] .theme-toggle { color: #D4A853; }
+    [data-theme="light"] .theme-toggle { color: #06132D; }
+    .theme-toggle:hover { background: rgba(128,128,128,0.15); }
+
+    /* Online indicator */
+    .online-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #30D158;
+      box-shadow: 0 0 6px rgba(48,209,88,0.5);
+    }
+
+    /* Markdown-like formatting in bot messages */
+    .msg-bot strong { color: #D4A853; font-weight: 600; }
+    [data-theme="light"] .msg-bot strong { color: #C09530; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- Header -->
+    <header class="app-header px-4 pt-2 pb-2 flex items-center justify-between z-10" style="padding-top: max(env(safe-area-inset-top), 12px);">
+      <div class="flex items-center gap-3">
+        <div class="bot-avatar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-[16px]">Skipper</span>
+            <div class="online-dot"></div>
+          </div>
+          <span class="text-[12px]" style="color: #86868B;">AI 투자 파트너</span>
+        </div>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Chat Area -->
+    <div class="chat-area" id="chatArea">
+
+      <!-- Date divider -->
+      <div class="flex justify-center mb-4 mt-2">
+        <span class="text-[12px] px-3 py-1 rounded-full" style="color: #86868B; background: rgba(128,128,128,0.1);">오늘</span>
+      </div>
+
+      <!-- Bot welcome -->
+      <div class="flex gap-2 mb-4 items-end">
+        <div class="bot-avatar" style="margin-bottom: 2px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div class="msg-bot">
+          안녕하세요! <strong>Skipper</strong>입니다. 투자의 바다에서 길을 찾아드릴게요. 오늘은 어떤 종목이 궁금하신가요? ⛵
+        </div>
+      </div>
+
+      <!-- User message -->
+      <div class="flex justify-end mb-4">
+        <div class="msg-user">
+          삼성전자 지금 매수해도 될까? 최근 실적이랑 전망 알려줘
+        </div>
+      </div>
+
+      <!-- Bot analysis -->
+      <div class="flex gap-2 mb-4 items-end">
+        <div class="bot-avatar" style="margin-bottom: 2px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div class="msg-bot">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="tag-chip">삼성전자 005930</span>
+          </div>
+          <p class="mb-3"><strong>삼성전자</strong> 분석 결과를 정리해드릴게요.</p>
+
+          <div class="rounded-xl p-3 mb-3" style="background: rgba(128,128,128,0.08);">
+            <div class="stat-row">
+              <span style="color:#86868B;">현재가</span>
+              <span class="font-semibold">78,200원</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:#86868B;">PER</span>
+              <span class="font-semibold">13.2배</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:#86868B;">52주 최고/최저</span>
+              <span class="font-semibold">88,800 / 67,300</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:#86868B;">배당수익률</span>
+              <span class="font-semibold" style="color:#30D158;">2.1%</span>
+            </div>
+          </div>
+
+          <p class="mb-2"><strong>긍정 요인</strong></p>
+          <p class="mb-3" style="font-size:14px;">
+            HBM3E 양산 본격화로 AI 반도체 수혜 기대. 파운드리 2nm GAA 전환 순항 중이며, 메모리 업황 회복 사이클 진입 중입니다.
+          </p>
+
+          <p class="mb-2"><strong>리스크 요인</strong></p>
+          <p class="mb-3" style="font-size:14px;">
+            글로벌 경기 둔화 우려, 중국 시장 규제 강화, 환율 변동성 지속.
+          </p>
+
+          <p style="font-size:14px;">
+            현재 가격대에서 <strong>분할매수</strong> 전략을 추천드려요. 3~4회에 걸쳐 나눠서 매수하면 평균 단가를 낮출 수 있습니다. 목표 비중은 포트폴리오의 <strong>15~20%</strong> 수준이 적절해 보여요.
+          </p>
+        </div>
+      </div>
+
+      <!-- User follow-up -->
+      <div class="flex justify-end mb-4">
+        <div class="msg-user">
+          분할매수 일정 잡아줄 수 있어?
+        </div>
+      </div>
+
+      <!-- Bot schedule -->
+      <div class="flex gap-2 mb-4 items-end">
+        <div class="bot-avatar" style="margin-bottom: 2px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div class="msg-bot">
+          <p class="mb-3">물론이죠! 삼성전자 <strong>분할매수 플랜</strong>을 세워봤어요.</p>
+
+          <div class="rounded-xl p-3 mb-3" style="background: rgba(128,128,128,0.08);">
+            <div class="stat-row">
+              <span style="color:#86868B;">1차 매수</span>
+              <span class="font-medium">4/3 (목) · 25%</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:#86868B;">2차 매수</span>
+              <span class="font-medium">4/10 (목) · 25%</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:#86868B;">3차 매수</span>
+              <span class="font-medium">4/17 (목) · 25%</span>
+            </div>
+            <div class="stat-row">
+              <span style="color:#86868B;">4차 매수</span>
+              <span class="font-medium">4/24 (목) · 25%</span>
+            </div>
+          </div>
+
+          <p style="font-size:14px;">
+            매주 목요일 장 초반에 매수하는 플랜이에요. 각 회차별 <strong>동일 금액</strong>으로 진행하면 됩니다. 알림을 설정해드릴까요? 🔔
+          </p>
+        </div>
+      </div>
+
+      <!-- User -->
+      <div class="flex justify-end mb-4">
+        <div class="msg-user">좋아, 알림 설정해줘!</div>
+      </div>
+
+      <!-- Bot confirm -->
+      <div class="flex gap-2 mb-4 items-end">
+        <div class="bot-avatar" style="margin-bottom: 2px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div class="msg-bot">
+          완료했어요! 매주 <strong>목요일 오전 9시 5분</strong>에 매수 알림을 보내드릴게요. 1차 매수는 내일이니 준비해두세요. 항해를 시작합니다! ⛵✨
+        </div>
+      </div>
+
+      <!-- spacer for scroll -->
+      <div style="height: 8px;"></div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="input-area px-4 py-3" style="padding-bottom: max(env(safe-area-inset-bottom), 12px);">
+      <div class="flex items-center gap-2">
+        <a href="portfolio.html" class="portfolio-btn" title="포트폴리오">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </a>
+        <div class="flex-1 relative">
+          <input type="text" class="chat-input" id="chatInput" placeholder="스키퍼에게 물어보세요..." autocomplete="off">
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="none">
+              <path d="M3.478 2.405a.75.75 0 0 0-.926.94l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.405z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav flex justify-around py-2" style="padding-bottom: max(env(safe-area-inset-bottom), 8px);">
+      <a href="chat.html" class="nav-item active flex flex-col items-center gap-0.5 py-1 px-3">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span class="text-[10px] font-medium">채팅</span>
+      </a>
+      <a href="history.html" class="nav-item flex flex-col items-center gap-0.5 py-1 px-3">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span class="text-[10px] font-medium">히스토리</span>
+      </a>
+      <a href="portfolio.html" class="nav-item flex flex-col items-center gap-0.5 py-1 px-3">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span class="text-[10px] font-medium">포트폴리오</span>
+      </a>
+      <a href="settings.html" class="nav-item flex flex-col items-center gap-0.5 py-1 px-3">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+        <span class="text-[10px] font-medium">설정</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    // Theme toggle
+    function toggleTheme() {
+      const html = document.documentElement;
+      const current = html.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('skipper-theme', next);
+      updateThemeIcon(next);
+    }
+
+    function updateThemeIcon(theme) {
+      const icon = document.getElementById('themeIcon');
+      if (theme === 'dark') {
+        icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      } else {
+        icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+      }
+    }
+
+    // Load saved theme
+    const saved = localStorage.getItem('skipper-theme');
+    if (saved) {
+      document.documentElement.setAttribute('data-theme', saved);
+      updateThemeIcon(saved);
+    }
+
+    // Scroll to bottom
+    const chatArea = document.getElementById('chatArea');
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    // Input handling
+    const input = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    input.addEventListener('input', () => {
+      sendBtn.classList.toggle('has-text', input.value.trim().length > 0);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) sendMessage();
+    });
+
+    function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      // Add user message
+      const userDiv = document.createElement('div');
+      userDiv.className = 'flex justify-end mb-4';
+      userDiv.innerHTML = `<div class="msg-user">${escapeHtml(text)}</div>`;
+      chatArea.appendChild(userDiv);
+      input.value = '';
+      sendBtn.classList.remove('has-text');
+      chatArea.scrollTop = chatArea.scrollHeight;
+
+      // Show typing indicator
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'flex gap-2 mb-4 items-end';
+      typingDiv.id = 'typing';
+      typingDiv.innerHTML = `
+        <div class="bot-avatar" style="margin-bottom:2px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div class="msg-bot">
+          <div class="flex gap-1.5 py-1 px-1">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>`;
+      chatArea.appendChild(typingDiv);
+      chatArea.scrollTop = chatArea.scrollHeight;
+
+      // Simulate response
+      setTimeout(() => {
+        typingDiv.remove();
+        const botDiv = document.createElement('div');
+        botDiv.className = 'flex gap-2 mb-4 items-end';
+        botDiv.innerHTML = `
+          <div class="bot-avatar" style="margin-bottom:2px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+          </div>
+          <div class="msg-bot">
+            좋은 질문이에요! 해당 내용을 분석하고 있어요. 잠시만 기다려주시면 자세한 답변을 드릴게요. ⛵
+          </div>`;
+        chatArea.appendChild(botDiv);
+        chatArea.scrollTop = chatArea.scrollHeight;
+      }, 1500);
+    }
+
+    function escapeHtml(text) {
+      const d = document.createElement('div');
+      d.textContent = text;
+      return d.innerHTML;
+    }
+  </script>
+</body>
+</html>

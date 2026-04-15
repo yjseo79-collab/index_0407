@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skipper - Plan</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  body { font-family: -apple-system, 'Noto Sans KR', sans-serif; background:#0d1117; color:#e6edf3; max-width:860px; margin:0 auto; padding:32px 24px; line-height:1.7; }
+  h1,h2,h3 { color:#fff; border-bottom:1px solid #30363d; padding-bottom:8px; }
+  h1 { font-size:28px; } h2 { font-size:22px; margin-top:40px; } h3 { font-size:17px; }
+  table { width:100%; border-collapse:collapse; margin:16px 0; font-size:14px; }
+  th,td { border:1px solid #30363d; padding:8px 12px; text-align:left; }
+  th { background:#161b22; font-weight:600; }
+  code { background:#161b22; padding:2px 6px; border-radius:4px; font-size:13px; }
+  pre { background:#161b22; padding:16px; border-radius:8px; overflow-x:auto; }
+  blockquote { border-left:3px solid #F5A623; padding-left:16px; color:#8b949e; margin:16px 0; }
+  a { color:#58a6ff; }
+  ul,ol { padding-left:24px; }
+  li { margin:4px 0; }
+  strong { color:#fff; }
+  hr { border:none; border-top:1px solid #30363d; margin:32px 0; }
+</style>
+</head>
+<body>
+<div id="content"></div>
+<script>
+fetch('plan.md').then(r=>r.text()).then(md=>{
+  document.getElementById('content').innerHTML = marked.parse(md);
+}).catch(()=>{
+  document.getElementById('content').innerHTML = '<p style="color:#f85149">plan.md를 불러올 수 없습니다. 같은 폴더에서 로컬 서버로 실행해주세요.</p><p><code>npx serve .</code> 또는 <code>python -m http.server 8000</code></p>';
+});
+</script>
+</body>
+</html>
